@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZRSTUDIO | PHOTOBOOTH</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #f4f0e9;
+            --panel: #ffffff;
+            --accent: #a65d47; 
+            --text: #4a4238;
+            --shadow: rgba(0,0,0,0.1);
+            --shadow-deep: rgba(0,0,0,0.15);
+            --gradient: linear-gradient(135deg, var(--bg) 0%, #e8e2d7 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        body {
+            margin: 0;
+            background: var(--gradient);
+            color: var(--text);
+            font-family: -apple-system, system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="%23a65d47" opacity="0.05"/></svg>') repeat;
+            z-index: -1;
+        }
+
+        #flash {
+            position: fixed;
+            inset: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 999;
+            animation: flash 0.1s ease-in-out;
+        }
+
+        @keyframes flash {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* HEADER JUDUL & SUBJUDUL */
+        .header {
+            margin: 40px 0 20px;
+            text-align: center;
+            animation: fadeInUp 0.8s ease-out;
+            position: relative;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header h1 {
+            font-family: 'Georgia', serif;
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin: 0;
+            text-shadow: 2px 2px 4px var(--shadow);
+            position: relative;
+        }
+
+        .header h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .header p {
+            font-size: 1rem;
+            letter-spacing: 3px;
+            opacity: 0.8;
+            margin-top: 15px;
+            font-weight: 300;
+        }
+
+        .app-container {
+            display: flex;
+            gap: 50px;
+            width: 95%;
+            max-width: 1200px;
+            background: var(--panel);
+            padding: 50px;
+            border-radius: 50px;
+            box-shadow: 0 40px 100px var(--shadow-deep);
+            position: relative;
+            overflow: hidden;
+            animation: slideIn 1s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .app-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--accent), #d4a574);
+        }
+
+        /* --- FRAME KAMERA DENGAN HIASAN TALI NATAL --- */
+        .camera-outer {
+            flex: 1.8;
+            position: relative;
+        }
+
+        /* HIASAN TALI NATAL */
+        .camera-outer::after {
+            content: "";
+            position: absolute;
+            top: -25px;
+            left: -15px;
+            right: -15px;
+            height: 80px;
+            background: url('https://www.transparentpng.com/download/christmas-lights/pL7T6R-christmas-lights-clipart-transparent.png') center/contain no-repeat;
+            z-index: 10;
+            pointer-events: none;
+            animation: twinkle 2s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .viewport {
+            position: relative;
+            aspect-ratio: 4/3;
+            overflow: hidden;
+            background: linear-gradient(45deg, #000, #111);
+            border-radius: 20px;
+            border: 15px solid var(--panel);
+            box-shadow: 0 20px 50px var(--shadow);
+            animation: pulse 2s infinite;
+            cursor: pointer;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 20px 50px var(--shadow); }
+            50% { box-shadow: 0 25px 60px var(--shadow-deep); }
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            transition: transform 0.3s ease;
+        }
+
+        .frame-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        label i {
+            font-size: 1rem;
+        }
+
+        select, input {
+            padding: 18px;
+            border-radius: 20px;
+            border: 2px solid #eee;
+            background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(166, 93, 71, 0.3);
+            outline: none;
+        }
+
+        .mode-switch {
+            display: flex;
+            gap: 15px;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            padding: 8px;
+            border-radius: 20px;
+            box-shadow: inset 0 2px 4px var(--shadow);
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 15px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, white 0%, #f9f9f9 100%);
+            color: var(--accent);
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .mode-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        #startBtn {
+            margin-top: 20px;
+            padding: 25px;
+            border-radius: 25px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent) 0%, #712b2b 100%);
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 20px 40px rgba(166, 93, 71, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #startBtn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        #startBtn:hover::before {
+            left: 100%;
+        }
+
+        #startBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 25px 50px rgba(166, 93, 71, 0.4);
+        }
+
+        #startBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* FITUR BARU: ZOOM SLIDER */
+        .zoom-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-control input {
+            flex: 1;
+        }
+
+        /* FITUR BARU: TIMER SELECTION */
+        .timer-control {
+            display: flex;
+            gap: 10px;
+        }
+
+        .timer-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 15px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .timer-btn.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(166, 93, 71, 0.1);
+        }
+
+        /* FITUR BARU: SOUND TOGGLE */
+        .sound-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sound-toggle input {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* FITUR BARU: RANDOM FILTER TOGGLE */
+        .random-filter-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .random-filter-toggle input {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* MODAL */
+       .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85); /* Latar belakang gelap transparan */
+    display: none; /* Akan diubah jadi 'flex' via JS */
+    justify-content: center; /* Menengahkan secara horizontal */
+    align-items: center;     /* Menengahkan secara vertikal */
+    z-index: 1000;
+    overflow-y: auto;        /* Biar bisa di-scroll kalau strip kepanjangan */
+    padding: 20px;
+}
+
+.modal-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 100%;
+}
+
+#resultImg {
+    max-height: 80vh; /* Supaya foto tidak melebihi tinggi layar */
+    width: auto;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    margin-bottom: 20px;
+}
+        .modal-buttons button {
+            padding: 18px 40px;
+            border-radius: 15px;
+            border: none;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px var(--shadow);
+        }
+
+        .modal-buttons button:first-child {
+            background: linear-gradient(135deg, var(--accent) 0%, #b86a52 100%);
+            color: white;
+        }
+
+        .modal-buttons button:first-child:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(166, 93, 71, 0.4);
+        }
+
+        .modal-buttons button:last-child {
+            background: linear-gradient(135deg, #eee 0%, #ddd 100%);
+            color: var(--text);
+        }
+
+        .modal-buttons button:last-child:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px var(--shadow);
+        }
+
+        /* FITUR BARU: SHARE BUTTON */
+        .share-btn {
+            background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+            color: white;
+        }
+
+        .share-btn:hover {
+            box-shadow: 0 15px 40px rgba(37, 211, 102, 0.4);
+        }
+
+        #countdown {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 10rem;
+            font-weight: bold;
+            color: white;
+            z-index: 100;
+            text-shadow: 0 0 20px rgba(255,255,255,0.8);
+            animation: countdownPulse 0.8s infinite;
+        }
+
+        @keyframes countdownPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        #miniGallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            animation: gallerySlideIn 0.5s ease-out;
+        }
+
+        @keyframes gallerySlideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .thumb {
+            width: 100%;
+            border-radius: 12px;
+            border: 3px solid var(--panel);
+            box-shadow: 0 8px 20px var(--shadow);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .thumb:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 30px var(--shadow-deep);
+        }
+
+        /* LOADING SPINNER */
+        .loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 5px solid #eee;
+            border-top: 5px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            z-index: 1001;
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+                gap: 30px;
+                padding: 30px;
+            }
+            .header h1 {
+                font-size: 2rem;
+            }
+            .viewport {
+                border-width: 10px;
+            }
+            .mode-switch {
+                flex-direction: column;
+            }
+            .modal-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .timer-control {
+                flex-direction: column;
+            }
+        }
+
+        :root {
+  --bg-cream: #fdfaf1;
+  --frame-cream: #f4eee0;
+  --sage-green: #8da081;
+  --deep-brown: #5d4a3e;
+}
+
+.photo-strip-container {
+  position: relative;
+  background-color: var(--bg-cream);
+  padding: 40px;
+  display: inline-block;
+  border-radius: 8px;
+}
+
+.photo-strip {
+  background-color: var(--frame-cream);
+  width: 280px; /* Sesuaikan lebar strip */
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  border: 1px solid #e2dac2;
+}
+
+.strip-title {
+  font-family: 'Serif', Georgia, serif;
+  color: var(--deep-brown);
+  font-size: 1.2rem;
+  margin-bottom: 5px;
+}
+
+.photo-slot {
+  width: 240px;
+  height: 160px; /* Rasio landscape, sesuaikan jika ingin portrait */
+  background-color: #fff;
+  overflow: hidden;
+  border: 4px solid #fff;
+  box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+}
+
+/* KUNCI AGAR TIDAK GEPENG */
+.captured-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* Ini yang bikin foto tetap proporsional */
+  object-position: center;
+}
+
+.strip-footer {
+  font-size: 0.7rem;
+  color: var(--sage-green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 10px;
+}
+
+/* Dekorasi Daun */
+.leaf {
+  position: absolute;
+  font-size: 40px;
+  z-index: 10;
+  opacity: 0.8;
+}
+.leaf-top-left { top: 10px; left: 10px; transform: rotate(-15deg); }
+.leaf-bottom-right { bottom: 10px; right: 10px; transform: rotate(165deg); }
+    </style>
+</head>
+<body>
+
+<div id="flash"></div>
+
+<div class="header">
+    <h1>ZRSTUDIO | PHOTOBOOTH</h1>
+    <p>WELCOME ;)</p>
+</div>
+
+<div class="app-container">
+    <div class="camera-outer">
+        <div class="viewport">
+            <video id="video" autoplay playsinline></video>
+            <div id="countdown"></div>
+            <div class="loading" id="loading" style="display:none;"></div>
+        </div>
+        <div class="frame-footer">
+            <span><i class="fas fa-heart"></i> Captured with Love</span>
+            <span id="dateDisplay"></span>
+        </div>
+        <div id="miniGallery"></div>
+    </div>
+
+    <div class="sidebar">
+        <div class="control-group">
+            <label><i class="fas fa-magic"></i> FILTERS</label>
+            <select id="filter">
+                <option value="none">Original Cream</option>
+                <option value="sepia(0.4) brightness(1.1) saturate(1.3)">✨ Soft Korean</option>
+                <option value="grayscale(100%) contrast(1.3)">🖤 Noir Deep</option>
+                <option value="contrast(1.4) saturate(1.4) hue-rotate(-5deg)">🌈 Retro Film</option>
+                <option value="sepia(0.8) contrast(0.8) brightness(0.9)">📜 Old Paper</option>
+                <option value="brightness(1.2) saturate(0.8) contrast(0.9)">☁️ Dreamy Glow</option>
+                <option value="brightness(0.8) contrast(1.5) sepia(0.3)">🎥 Cinematic</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label><i class="fas fa-clock"></i> TIMER (SECONDS)</label>
+            <div class="timer-control">
+                <button class="timer-btn active" onclick="setTimer(3)">3s</button>
+                <button class="timer-btn" onclick="setTimer(5)">5s</button>
+                <button class="timer-btn" onclick="setTimer(10)">10s</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label><i class="fas fa-user"></i> PHOTOGRAPHER NAME</label>
+            <input type="text" id="userName" placeholder="ENTER YOUR NAME..." maxlength="15">
+        </div>
+
+        <div class="control-group">
+            <label><i class="fas fa-layer-group"></i> STRIP LAYOUT</label>
+            <div class="mode-switch">
+                <button class="mode-btn active" id="portMode" onclick="setMode('portrait')">PORTRAIT</button>
+                <button class="mode-btn" id="landMode" onclick="setMode('landscape')">LANDSCAPE</button>
+            </div>
+        </div>
+
+        <button id="startBtn" onclick="startCapture()">
+            <i class="fas fa-camera"></i> START SESSION
+        </button>
+    </div>
+</div>
+
+<div class="modal" id="modal" style="display:none;">
+    <div class="modal-content">
+        <img id="resultImg" src="" alt="Final Strip">
+        <div class="modal-buttons">
+            <button class="btn-save" onclick="downloadImage()"><i class="fas fa-download"></i> SAVE TO GALLERY</button>
+            <button class="btn-close" onclick="closeModal()">TAKE ANOTHER</button>
+        </div>
+    </div>
+</div>
+
+<script>
+  let photos = [];
+let currentMode = 'portrait';
+let currentTimer = 3;
+const video = document.getElementById('video');
+const filterSelect = document.getElementById('filter');
+
+// 1. Setup Camera
+async function setupCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { width: 1280, height: 720 }, 
+            audio: false 
+        });
+        video.srcObject = stream;
+    } catch (err) {
+        alert("Please enable camera access!");
+    }
+}
+
+// 2. Settings Logic
+function setTimer(s) {
+    currentTimer = s;
+    document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+function setMode(m) {
+    currentMode = m;
+    document.getElementById('portMode').classList.toggle('active', m === 'portrait');
+    document.getElementById('landMode').classList.toggle('active', m === 'landscape');
+}
+
+filterSelect.onchange = () => {
+    video.style.filter = filterSelect.value === 'none' ? '' : filterSelect.value;
+};
+
+// 3. Capture Process
+async function startCapture() {
+    photos = [];
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('miniGallery').innerHTML = '';
+
+    for (let i = 0; i < 3; i++) {
+        await runCountdown(currentTimer);
+        takePhoto();
+        const flash = document.getElementById('flash');
+        flash.style.animation = 'none';
+        void flash.offsetWidth; 
+        flash.style.animation = 'flash 0.1s ease-in-out';
+    }
+
+    renderFinalStrip();
+    document.getElementById('startBtn').disabled = false;
+}
+
+function runCountdown(seconds) {
+    return new Promise(resolve => {
+        let count = seconds;
+        const el = document.getElementById('countdown');
+        el.style.display = 'flex';
+        el.innerText = count;
+        const timer = setInterval(() => {
+            count--;
+            if (count <= 0) {
+                clearInterval(timer);
+                el.style.display = 'none';
+                resolve();
+            } else {
+                el.innerText = count;
+            }
+        }, 1000);
+    });
+}
+
+function takePhoto() {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    
+    ctx.filter = filterSelect.value === 'none' ? 'none' : filterSelect.value;
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0);
+    
+    photos.push(canvas.toDataURL('image/jpeg'));
+    const thumb = document.createElement('img');
+    thumb.src = photos[photos.length - 1];
+    thumb.className = 'thumb';
+    document.getElementById('miniGallery').appendChild(thumb);
+}
+
+// --- FUNGSI ANTI GEPENG ---
+function drawImageProp(ctx, img, x, y, w, h) {
+    let iw = img.width, ih = img.height;
+    let r = Math.min(w / iw, h / ih);
+    let nw = iw * r, nh = ih * r, cx, cy, cw, ch, ar = 1;
+
+    if (nw < w) ar = w / nw;                             
+    if (Math.abs(ar - 1) < 1e-14 && nh < h) ar = h / nh;  
+    nw *= ar; nh *= ar;
+    cw = iw / (nw / w); ch = ih / (nh / h);
+    cx = (iw - cw) * 0.5; cy = (ih - ch) * 0.5;
+
+    ctx.drawImage(img, cx, cy, cw, ch, x, y, w, h);
+}
+
+// 4. RENDER FINAL STRIP
+async function renderFinalStrip() {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const p = 40; // padding
+    
+    // Tentukan ukuran canvas berdasarkan mode
+    if(currentMode === 'portrait') {
+        canvas.width = 400;
+        canvas.height = 1100;
+    } else {
+        canvas.width = 1100;
+        canvas.height = 450;
+    }
+
+    // 1. Background Cream
+    ctx.fillStyle = "#f4eee0"; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 2. Draw Dedaunan (Emoji 🌿 sebagai dekorasi)
+    ctx.font = "40px serif";
+    ctx.fillText("🌿", 20, 50);
+    ctx.fillText("🌿", canvas.width - 60, canvas.height - 20);
+
+    // 3. Draw Photos
+    const w = 320, h = 240;
+    for(let i=0; i<3; i++) {
+        const img = new Image();
+        img.src = photos[i];
+        await new Promise(r => img.onload = r);
+
+        let x = (canvas.width - w) / 2;
+        let y = p + 60 + (i * (h + 30));
+
+        if(currentMode === 'landscape') {
+            y = (canvas.height - h) / 2;
+            x = p + (i * (w + 30));
+        }
+
+        // Frame putih foto
+        ctx.fillStyle = "white";
+        ctx.shadowColor = "rgba(0,0,0,0.1)";
+        ctx.shadowBlur = 10;
+        ctx.fillRect(x - 10, y - 10, w + 20, h + 20);
+        ctx.shadowColor = "transparent";
+
+        // Draw Image (Anti Gepeng)
+        drawImageProp(ctx, img, x, y, w, h);
+    }
+
+    // 4. Footer Branding
+    ctx.fillStyle = "#5d4a3e";
+    ctx.textAlign = "center";
+    ctx.font = "bold 24px Georgia";
+    const titleY = currentMode === 'portrait' ? 60 : 40;
+    ctx.fillText("ZRSTUDIO | PHOTOBOOTH", canvas.width / 2, titleY);
+
+    ctx.font = "italic 13px Georgia";
+    const footerY = canvas.height - 40;
+    ctx.fillText("Copyright ZRSTUDIO — 2026", canvas.width / 2, footerY);
+
+    // Tampilkan ke Modal
+    document.getElementById('resultImg').src = canvas.toDataURL('image/png');
+    document.getElementById('modal').style.display = 'flex';
+}
+
+function downloadImage() {
+    const link = document.createElement('a');
+    link.download = `ZRSTUDIO-${Date.now()}.png`;
+    link.href = document.getElementById('resultImg').src;
+    link.click();
+}
+
+function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+}
+
+setupCamera();
+</script>
+</body>
+</html>
